@@ -205,10 +205,17 @@ def wait_for_spool_job_completion(
 
         if status_callback:
             total_in_queue = len(jobs)
-            if total_in_queue > 1:
-                status_callback(f"Yazıcı Basıyor (Kuyruk: {total_in_queue})...")
+            printed = int(target_job.get("PagesPrinted", 0) or 0)
+            total_pages = int(target_job.get("TotalPages", 0) or 0)
+            if total_pages > 0:
+                current_page = min(printed + 1, total_pages)
+                page_txt = f"Sayfa {current_page}/{total_pages} basılıyor"
             else:
-                status_callback("Yazıcı Basıyor...")
+                page_txt = "Yazıcı Basıyor"
+            if total_in_queue > 1:
+                status_callback(f"{page_txt} (Kuyruk: {total_in_queue})...")
+            else:
+                status_callback(f"{page_txt}...")
 
         time.sleep(0.8)
 
@@ -302,7 +309,14 @@ def print_pdf_file(
                     if cancel_check and cancel_check():
                         raise RuntimeError("Kullanıcı tarafından iptal edildi.")
 
-                    for img in rendered_pages:
+                    for page_no, img in enumerate(rendered_pages, start=1):
+                        if status_callback:
+                            sent = (copy_idx - 1) * len(rendered_pages) + page_no
+                            total_sheets = copies * len(rendered_pages)
+                            copy_txt = f", Kopya {copy_idx}/{copies}" if copies > 1 else ""
+                            status_callback(
+                                f"Sayfa {page_no}/{len(rendered_pages)}{copy_txt} gönderiliyor ({sent}/{total_sheets})"
+                            )
                         hdc.StartPage()
 
                         scale = min(printable_w / img.width, printable_h / img.height)

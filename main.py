@@ -1708,6 +1708,12 @@ class MainWindow(QMainWindow):
             if cell:
                 self._style_status_cell(cell, status, error_msg)
 
+            if self.worker is not None and self.worker.isRunning() and "Sayfa" in status:
+                self.progress_bar.setFormat(
+                    f"Yazdırılıyor ({self.progress_bar.value()}/{self.progress_bar.maximum()}): "
+                    f"{self.items[row].file_name} — {status}"
+                )
+
             if "Yazdırıldı" in status or "Basıldı" in status:
                 self._updating_table = True
                 self.items[row].selected = False
